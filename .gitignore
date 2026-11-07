@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+ENV/
+
+# Data & Storage outputs (avoid committing large raw datasets)
+data/
+*.csv
+*.parquet
+*.tsv
+*.jsonl
+*.log
+
+# Docker volume mounts / runtime state
+.docker/
+docker/volumes/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+
+# Environment variables & secrets
+.env
+*.env.local
