@@ -44,7 +44,7 @@ else
       -e KAFKA_NODE_ID=1 \
       -e KAFKA_PROCESS_ROLES=broker,controller \
       -e KAFKA_LISTENERS=PLAINTEXT://0.0.0.0:9092,PLAINTEXT_INTERNAL://0.0.0.0:29092,CONTROLLER://0.0.0.0:9093 \
-      -e KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://localhost:9092,PLAINTEXT_INTERNAL://netsec-kafka:29092 \
+      -e KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://127.0.0.1:9092,PLAINTEXT_INTERNAL://netsec-kafka:29092 \
       -e KAFKA_CONTROLLER_LISTENER_NAMES=CONTROLLER \
       -e KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_INTERNAL:PLAINTEXT \
       -e KAFKA_CONTROLLER_QUORUM_VOTERS=1@localhost:9093 \
@@ -72,7 +72,6 @@ else
       -p 0.0.0.0:10002:10002 \
       -e SERVICE_NAME=hiveserver2 \
       -e HADOOP_HEAPSIZE=768 \
-      -e HIVE_OPTS="-Xmx768m" \
       -v "$PROJECT_DIR/data:/data" \
       -v "$PROJECT_DIR/storage/hive_ddl.sql:/opt/hive/hive_ddl.sql:ro" \
       apache/hive:4.2.1 >/dev/null

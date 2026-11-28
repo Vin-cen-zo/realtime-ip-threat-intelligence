@@ -51,7 +51,7 @@ def compute_predictive_forecast(daily_totals_pdf: pd.DataFrame) -> tuple[pd.Data
     df = daily_totals_pdf.sort_values("event_date").reset_index(drop=True)
     df["event_date_dt"] = pd.to_datetime(df["event_date"])
     df["day_idx"] = np.arange(len(df))
-    df["dow"] = df["event_date_dt"].dt.dayofweek
+    df["dow"] = df["event_date_dt"].dt.day_of_week
     df["lag_1"] = df["total_events"].shift(1)
     df["lag_7"] = df["total_events"].shift(7)
     df["roll_7"] = df["total_events"].shift(1).rolling(7).mean()
@@ -80,7 +80,7 @@ def compute_predictive_forecast(daily_totals_pdf: pd.DataFrame) -> tuple[pd.Data
         [
             {
                 "day_idx": int(last_row["day_idx"]) + 1,
-                "dow": (last_row["event_date_dt"] + timedelta(days=1)).dayofweek,
+                "dow": (last_row["event_date_dt"] + timedelta(days=1)).day_of_week,
                 "lag_1": float(last_row["total_events"]),
                 "lag_7": float(model_df.iloc[-7]["total_events"]) if len(model_df) >= 7 else float(last_row["total_events"]),
                 "roll_7": float(model_df["total_events"].tail(7).mean()),

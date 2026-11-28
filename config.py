@@ -33,7 +33,7 @@ IP_RECOMMENDATIONS_PATH = SERVING_DIR / "ip_recommendations.parquet"
 SUBNET_RECOMMENDATIONS_PATH = SERVING_DIR / "subnet_recommendations.parquet"
 
 # Layer 1: Apache Kafka (KRaft)
-KAFKA_BOOTSTRAP_SERVERS = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")
+KAFKA_BOOTSTRAP_SERVERS = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "127.0.0.1:9092")
 KAFKA_TOPIC = os.getenv("KAFKA_TOPIC", "access_logs")
 KAFKA_PARTITIONS = int(os.getenv("KAFKA_PARTITIONS", "3"))
 KAFKA_RETENTION_MS = int(os.getenv("KAFKA_RETENTION_MS", "604800000"))
