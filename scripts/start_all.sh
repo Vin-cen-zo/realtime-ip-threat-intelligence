@@ -106,6 +106,14 @@ if [[ -d "$HBASE_HOME" ]]; then
   else
     echo "HBase RESTServer already running."
   fi
+  echo "Waiting for HBase Thrift (:9090) or REST (:8080)..."
+  for i in $(seq 1 30); do
+    if (echo > /dev/tcp/127.0.0.1/9090) 2>/dev/null || (echo > /dev/tcp/127.0.0.1/8080) 2>/dev/null; then
+      echo "HBase API port ready."
+      break
+    fi
+    sleep 2
+  done
 else
   echo "[WARN] HBASE_HOME ($HBASE_HOME) not found — assuming HBase is already running."
 fi
