@@ -9,9 +9,11 @@ venv/
 .venv/
 ENV/
 
-# Data & Storage outputs (avoid committing large raw datasets)
-data/
-*.csv
+# Runtime Data & Storage outputs (keep small reference CSV tracked)
+data/lake/
+data/chk/
+data/serving/
+logs/
 *.parquet
 *.tsv
 *.jsonl

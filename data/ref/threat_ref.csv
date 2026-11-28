@@ -1,0 +1,7 @@
+category,severity,base_risk_score,ref_cve,mitigation_policy
+Brute-Force,CRITICAL,90,CVE-2024-6387,Auto-block IP >20 attempts/min; enforce SSH key auth
+DDoS,CRITICAL,88,CVE-2023-44487,Enable rate limiting & UDP sinkhole mitigation
+SQL-Injection,HIGH,85,CVE-2024-21626,Block at WAF & audit parameterized queries
+Port-Scan,MEDIUM,62,CVE-2022-30190,Challenge source & monitor lateral movement
+Bot-Scraping,MEDIUM,55,CVE-2023-38545,Apply adaptive CAPTCHA / JS challenge
+Normal,LOW,10,NONE,Allow traffic under baseline monitoring
