@@ -23,7 +23,61 @@ if [[ ! -x "$VENV_PY" ]]; then
 fi
 
 echo "=== [1/6] Starting Docker Services (Kafka KRaft + HiveServer2) ==="
-docker compose up -d kafka hive-server
+if docker compose version >/dev/null 2>&1; then
+  docker compose up -d kafka hive-server
+elif command -v docker-compose >/dev/null 2>&1; then
+  docker-compose up -d kafka hive-server
+else
+  echo "docker compose plugin not found — using direct docker run fallback..."
+  docker network inspect netsec-network >/dev/null 2>&1 || docker network create netsec-network
+
+  if docker ps -a --format '{{.Names}}' | grep -qx "netsec-kafka"; then
+    docker start netsec-kafka >/dev/null
+  else
+    docker run -d \
+      --name netsec-kafka \
+      --restart unless-stopped \
+      --memory 900m \
+      --network netsec-network \
+      -p 0.0.0.0:9092:9092 \
+      -p 29092:29092 \
+      -e KAFKA_NODE_ID=1 \
+      -e KAFKA_PROCESS_ROLES=broker,controller \
+      -e KAFKA_LISTENERS=PLAINTEXT://0.0.0.0:9092,PLAINTEXT_INTERNAL://0.0.0.0:29092,CONTROLLER://0.0.0.0:9093 \
+      -e KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://localhost:9092,PLAINTEXT_INTERNAL://netsec-kafka:29092 \
+      -e KAFKA_CONTROLLER_LISTENER_NAMES=CONTROLLER \
+      -e KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_INTERNAL:PLAINTEXT \
+      -e KAFKA_CONTROLLER_QUORUM_VOTERS=1@localhost:9093 \
+      -e KAFKA_INTER_BROKER_LISTENER_NAME=PLAINTEXT_INTERNAL \
+      -e KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1 \
+      -e KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR=1 \
+      -e KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=1 \
+      -e KAFKA_NUM_PARTITIONS=3 \
+      -e KAFKA_LOG_RETENTION_MS=604800000 \
+      -e KAFKA_AUTO_CREATE_TOPICS_ENABLE=true \
+      -e KAFKA_HEAP_OPTS="-Xmx512m -Xms512m" \
+      apache/kafka:4.3.1 >/dev/null
+  fi
+
+  if docker ps -a --format '{{.Names}}' | grep -qx "netsec-hive"; then
+    docker start netsec-hive >/dev/null
+  else
+    mkdir -p "$PROJECT_DIR/data"
+    docker run -d \
+      --name netsec-hive \
+      --restart unless-stopped \
+      --memory 1600m \
+      --network netsec-network \
+      -p 0.0.0.0:10000:10000 \
+      -p 0.0.0.0:10002:10002 \
+      -e SERVICE_NAME=hiveserver2 \
+      -e HADOOP_HEAPSIZE=768 \
+      -e HIVE_OPTS="-Xmx768m" \
+      -v "$PROJECT_DIR/data:/data" \
+      -v "$PROJECT_DIR/storage/hive_ddl.sql:/opt/hive/hive_ddl.sql:ro" \
+      apache/hive:4.2.1 >/dev/null
+  fi
+fi
 
 echo "Waiting for Kafka port 9092..."
 for i in $(seq 1 30); do

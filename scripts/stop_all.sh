@@ -37,8 +37,14 @@ if [[ -d "$HBASE_HOME" ]]; then
   "$HBASE_HOME/bin/stop-hbase.sh" 2>/dev/null || true
 fi
 
-echo "=== Stopping Docker Compose Services ==="
+echo "=== Stopping Docker Services ==="
 cd "$PROJECT_DIR"
-docker compose stop kafka hive-server || true
+if docker compose version >/dev/null 2>&1; then
+  docker compose stop kafka hive-server || true
+elif command -v docker-compose >/dev/null 2>&1; then
+  docker-compose stop kafka hive-server || true
+else
+  docker stop netsec-kafka netsec-hive 2>/dev/null || true
+fi
 
 echo "All services stopped cleanly."
