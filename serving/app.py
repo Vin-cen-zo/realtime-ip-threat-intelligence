@@ -124,7 +124,6 @@ st.sidebar.divider()
 st.sidebar.markdown(
     "**Quick Service UIs**\n"
     f"- HBase Master: `http://localhost:{config.HBASE_MASTER_UI_PORT}`\n"
-    f"- HiveServer2: `http://localhost:{config.HIVE_UI_PORT}`\n"
     f"- Kafka Topic: `{config.KAFKA_TOPIC}` (`{config.KAFKA_PARTITIONS}` partitions)"
 )
 
@@ -133,8 +132,8 @@ st.sidebar.markdown(
 # =============================================================================
 st.title("🛡️ Real-Time IP Threat Intelligence & Network Security Analytics")
 st.caption(
-    "5-Layer Hybrid Big Data Pipeline: Apache Kafka KRaft → Spark Structured Streaming & Hive/Spark SQL "
-    "→ Apache HBase + Parquet Data Lake → Serving Views → Streamlit SOC Dashboard"
+    "5-Layer Hybrid Big Data Pipeline: Apache Kafka KRaft → Apache Spark 4.2.0 (Streaming & Batch SQL) "
+    "→ Apache HBase + Parquet Data Lake → Serving Views → Streamlit + Plotly SOC Dashboard"
 )
 
 tab1, tab2, tab3, tab4, tab5 = st.tabs(
@@ -451,14 +450,13 @@ with tab5:
     hbase_client = get_hbase_client()
     hbase_ok, hbase_backend, hbase_ms = hbase_client.ping()
     hbase_client.close()
-    hive_ok = check_tcp_port(config.HIVE_HOST, config.HIVE_PORT)
     spark_live_ok = config.LIVE_METRICS_PATH.exists()
     serving_ok = config.DAILY_AGG_PATH.exists() and config.PROTOCOL_FUNNEL_PATH.exists()
 
     health_rows = [
         ("Layer 1 — Ingestion", "Apache Kafka 4.3.1 (KRaft)", "localhost:9092", "ONLINE" if kafka_ok else "OFFLINE", f"Topic `{config.KAFKA_TOPIC}` ({config.KAFKA_PARTITIONS} partitions)"),
         ("Layer 2 — Stream Processing", "Spark Structured Streaming 4.2.0", "Native .venv", "ONLINE" if spark_live_ok else "WAITING", "1m window, 2m watermark, >20 BF/m"),
-        ("Layer 2 — Batch OLAP", "Apache Hive 4.2.1 (Tez)", f"{config.HIVE_HOST}:{config.HIVE_PORT}", "ONLINE" if hive_ok else "OFFLINE", "External Parquet tables on /data/lake"),
+        ("Layer 2 — Batch Processing", "Apache Spark SQL 4.2.0 (PySpark)", "Native .venv", "READY" if serving_ok else "WAITING", "4-level batch ETL & threat_ref JOIN over Parquet"),
         ("Layer 3 — Fast Storage", "Apache HBase 2.6.7", f"{config.HBASE_HOST}:{config.HBASE_THRIFT_PORT}/{config.HBASE_REST_PORT}", "ONLINE" if hbase_ok else "OFFLINE", f"Backend={hbase_backend.upper()}, ping={hbase_ms:.2f} ms"),
         ("Layer 4 — Serving Views", "Pre-computed Parquet & JSON", "data/serving/", "READY" if serving_ok else "EMPTY", "Sub-second dashboard reads via @st.cache_data"),
     ]
@@ -473,7 +471,7 @@ with tab5:
         **Optimizations Applied**:
         - **Kafka Partitioning**: Hash key `src_ip` guarantees per-IP ordering across 3 partitions.
         - **Spark Tuning**: `spark.sql.shuffle.partitions=3`, `spark.driver.memory=1536m`, checkpointed `append` Data Lake + 5s `foreachBatch` live HBase upsert.
-        - **Columnar Data Lake**: Snappy-compressed Parquet partitioned by `event_date` (shared directly with HiveServer2).
+        - **Columnar Data Lake**: Snappy-compressed Parquet partitioned by `event_date` for Spark SQL partition pruning.
         - **Anti-Hotspot HBase Row Key**: Deterministic `MD5(IP)[:3]#IP` with Thrift primary & REST auto-fallback.
         """
     )

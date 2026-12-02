@@ -47,12 +47,7 @@ HBASE_TABLE = os.getenv("HBASE_TABLE", "ip_reputation")
 HBASE_CF_INFO = "info"
 HBASE_CF_THREAT = "threat"
 
-# Layer 2 (Batch): Apache Hive
-HIVE_HOST = os.getenv("HIVE_HOST", "localhost")
-HIVE_PORT = int(os.getenv("HIVE_PORT", "10000"))
-HIVE_UI_PORT = int(os.getenv("HIVE_UI_PORT", "10002"))
-
-# Layer 2 (Compute): Apache Spark
+# Layer 2 (Compute): Apache Spark (Structured Streaming & Batch SQL)
 SPARK_DRIVER_MEMORY = os.getenv("SPARK_DRIVER_MEMORY", "1536m")
 SPARK_BATCH_MEMORY = os.getenv("SPARK_BATCH_MEMORY", "1024m")
 SPARK_SHUFFLE_PARTITIONS = int(os.getenv("SPARK_SHUFFLE_PARTITIONS", "3"))

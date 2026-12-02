@@ -35,32 +35,6 @@ services:
       - netsec-network
 
   # =========================================================================
-  # LAYER 2 (BATCH OLAP): Apache Hive 4.2.1 (HiveServer2 + Tez)
-  # Mounts ./data -> /data so External Tables read Spark Parquet directly.
-  # =========================================================================
-  hive-server:
-    image: apache/hive:4.2.1
-    container_name: netsec-hive
-    restart: unless-stopped
-    mem_limit: 1600m
-    ports:
-      - "0.0.0.0:10000:10000"
-      - "0.0.0.0:10002:10002"
-    environment:
-      SERVICE_NAME: hiveserver2
-      HADOOP_HEAPSIZE: 768
-    volumes:
-      - ./data:/data
-      - ./storage/hive_ddl.sql:/opt/hive/hive_ddl.sql:ro
-    healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:10002/ || exit 1"]
-      interval: 20s
-      timeout: 10s
-      retries: 10
-    networks:
-      - netsec-network
-
-  # =========================================================================
   # LAYER 5 (OPTIONAL CONTAINERIZED UI): Streamlit SOC Dashboard
   # In Hybrid VM mode, Streamlit runs natively from .venv for lower overhead.
   # Launch via: docker compose --profile docker up -d dashboard

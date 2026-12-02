@@ -40,11 +40,11 @@ fi
 echo "=== Stopping Docker Services ==="
 cd "$PROJECT_DIR"
 if docker compose version >/dev/null 2>&1; then
-  docker compose stop kafka hive-server || true
+  docker compose stop kafka || true
 elif command -v docker-compose >/dev/null 2>&1; then
-  docker-compose stop kafka hive-server || true
+  docker-compose stop kafka || true
 else
-  docker stop netsec-kafka netsec-hive 2>/dev/null || true
+  docker stop netsec-kafka 2>/dev/null || true
 fi
 
 echo "All services stopped cleanly."

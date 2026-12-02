@@ -3,7 +3,6 @@
 [![Architecture](https://img.shields.io/badge/Architecture-5--Layer%20Big%20Data-blue.svg)](#system-architecture)
 [![Kafka](https://img.shields.io/badge/Ingestion-Apache%20Kafka%204.3.1%20KRaft-orange.svg)](https://kafka.apache.org/)
 [![Spark](https://img.shields.io/badge/Processing-Apache%20Spark%204.2.0-E25A1C.svg)](https://spark.apache.org/)
-[![Hive](https://img.shields.io/badge/Batch%20OLAP-Apache%20Hive%204.2.1-yellow.svg)](https://hive.apache.org/)
 [![HBase](https://img.shields.io/badge/Storage-Apache%20HBase%202.6.7-red.svg)](https://hbase.apache.org/)
 [![Dashboard](https://img.shields.io/badge/Serving-Streamlit%20%2B%20Plotly-FF4B4B.svg)](https://streamlit.io/)
 
@@ -33,7 +32,7 @@ flowchart LR
 
     subgraph L2["2. Processing Layer"]
         SS["Spark Structured Streaming 4.2.0<br/>1m window, 2m watermark, >20 BF/m"]
-        BE["Apache Hive 4.2.1 (Tez) & Spark SQL<br/>OLAP Joins & 4-Level Batch ETL"]
+        BE["Apache Spark SQL 4.2.0 (PySpark)<br/>OLAP Joins & 4-Level Batch ETL"]
     end
 
     subgraph L3["3. Storage Layer"]
@@ -46,7 +45,7 @@ flowchart LR
     end
 
     subgraph L5["5. Visualization Layer"]
-        UI["Streamlit + Plotly SOC Dashboard<br/>5 Interactive Tabs (:8501)"]
+        UI["Streamlit (Web Framework) + Plotly (Interactive Charting)<br/>5 Interactive SOC Tabs (:8501)"]
     end
 
     K --> SS
@@ -66,7 +65,7 @@ flowchart LR
 ```text
 realtime-ip-threat-intelligence/
 ├── config.py                     # Centralized paths, endpoints, & thresholds
-├── docker-compose.yml            # Kafka 4.3.1 (KRaft) + Hive 4.2.1 (Tez) with heap caps
+├── docker-compose.yml            # Kafka 4.3.1 (KRaft) with heap cap (mem_limit 900m)
 ├── requirements.txt              # Unified Python 3.12 dependencies
 ├── data/ref/threat_ref.csv       # Threat severity & CVE reference catalog
 ├── ingestion/
@@ -74,11 +73,10 @@ realtime-ip-threat-intelligence/
 ├── storage/
 │   ├── hbase_client.py           # Anti-hotspot MD5[:3]#IP client (Thrift + REST fallback)
 │   ├── init_hbase.py             # Creates `ip_reputation` & seeds 603 initial IPs
-│   ├── seed_historical.py        # Generates 90-day partitioned Parquet Data Lake
-│   └── hive_ddl.sql              # External Hive tables & Q1-Q3 OLAP verification queries
+│   └── seed_historical.py        # Generates 90-day partitioned Parquet Data Lake
 ├── processing/
 │   ├── streaming/stream_pipeline.py  # 3 concurrent Spark Structured Streaming queries
-│   └── batch/batch_etl.py            # Spark SQL 4-level analytics & forecast evaluation
+│   └── batch/batch_etl.py            # Spark SQL 4.2.0 4-level analytics & forecast evaluation
 ├── serving/
 │   ├── app.py                    # 5-tab Streamlit + Plotly SOC Dashboard
 │   └── Dockerfile                # Optional containerized dashboard
@@ -86,12 +84,13 @@ realtime-ip-threat-intelligence/
     ├── start_all.sh              # Idempotent startup for all 5 layers
     ├── stop_all.sh               # Graceful shutdown for all services
     ├── health_check.py           # Automated 5-layer connectivity & RAM check
+    ├── benchmark_storage.py      # HBase vs Parquet & Thrift vs REST micro-benchmarks
     └── demo_attack.sh            # Live Brute-Force attack trigger (default: 203.0.113.99)
 ```
 
 ---
 
-## Quickstart (Hybrid VM Deployment — 10 GB RAM / 6 vCPU)
+## Quickstart (Hybrid VM Deployment — 8 GB RAM / 6 vCPU)
 
 ### 1. Environment Setup
 ```bash
@@ -116,5 +115,4 @@ chmod +x scripts/*.sh
 ### Service Endpoints
 - **Streamlit SOC Dashboard**: `http://localhost:8501`
 - **HBase Master Web UI**: `http://localhost:16010`
-- **HiveServer2 Web UI**: `http://localhost:10002`
 - **Kafka KRaft Broker**: `localhost:9092` (topic: `access_logs`)

@@ -1,1 +1,1 @@
-"""Batch analytics & ETL package (Apache Spark SQL + Hive)."""
+"""Batch analytics & ETL package (Apache Spark SQL)."""

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # Start all 5 layers of the Real-Time IP Threat Intelligence Platform (Hybrid VM)
-# Order: Docker (Kafka KRaft + Hive) -> Native HBase + Thrift + REST ->
+# Order: Docker (Kafka KRaft) -> Native HBase + Thrift + REST ->
 #        Seed HBase & Historical Parquet (if empty) -> Initial Batch ETL ->
 #        Spark Structured Streaming -> Kafka Normal Producer -> Streamlit UI
 # =============================================================================
@@ -22,11 +22,11 @@ if [[ ! -x "$VENV_PY" ]]; then
   exit 1
 fi
 
-echo "=== [1/6] Starting Docker Services (Kafka KRaft + HiveServer2) ==="
+echo "=== [1/6] Starting Docker Service (Kafka KRaft) ==="
 if docker compose version >/dev/null 2>&1; then
-  docker compose up -d kafka hive-server
+  docker compose up -d kafka
 elif command -v docker-compose >/dev/null 2>&1; then
-  docker-compose up -d kafka hive-server
+  docker-compose up -d kafka
 else
   echo "docker compose plugin not found — using direct docker run fallback..."
   docker network inspect netsec-network >/dev/null 2>&1 || docker network create netsec-network
@@ -58,24 +58,6 @@ else
       -e KAFKA_HEAP_OPTS="-Xmx512m -Xms512m" \
       apache/kafka:4.3.1 >/dev/null
   fi
-
-  if docker ps -a --format '{{.Names}}' | grep -qx "netsec-hive"; then
-    docker start netsec-hive >/dev/null
-  else
-    mkdir -p "$PROJECT_DIR/data"
-    docker run -d \
-      --name netsec-hive \
-      --restart unless-stopped \
-      --memory 1600m \
-      --network netsec-network \
-      -p 0.0.0.0:10000:10000 \
-      -p 0.0.0.0:10002:10002 \
-      -e SERVICE_NAME=hiveserver2 \
-      -e HADOOP_HEAPSIZE=768 \
-      -v "$PROJECT_DIR/data:/data" \
-      -v "$PROJECT_DIR/storage/hive_ddl.sql:/opt/hive/hive_ddl.sql:ro" \
-      apache/hive:4.2.1 >/dev/null
-  fi
 fi
 
 echo "Waiting for Kafka port 9092..."
@@ -105,10 +87,13 @@ if [[ -d "$HBASE_HOME" ]]; then
   else
     echo "HBase RESTServer already running."
   fi
-  echo "Waiting for HBase Thrift (:9090) or REST (:8080)..."
+  echo "Waiting for HBase Master (:16010), Thrift (:9090), and REST (:8080)..."
   for i in $(seq 1 30); do
-    if (echo > /dev/tcp/127.0.0.1/9090) 2>/dev/null || (echo > /dev/tcp/127.0.0.1/8080) 2>/dev/null; then
-      echo "HBase API port ready."
+    if (echo > /dev/tcp/127.0.0.1/16010) 2>/dev/null \
+      && (echo > /dev/tcp/127.0.0.1/9090) 2>/dev/null \
+      && (echo > /dev/tcp/127.0.0.1/8080) 2>/dev/null; then
+      echo "HBase Master, Thrift, and REST ports ready."
+      sleep 3
       break
     fi
     sleep 2
@@ -121,7 +106,17 @@ echo "=== [3/6] Ensuring HBase Seed & 90-Day Historical Parquet Lake ==="
 export JAVA_HOME="$JAVA_17_HOME"
 export PATH="$JAVA_HOME/bin:$PATH"
 
-"$VENV_PY" storage/init_hbase.py
+for attempt in 1 2 3; do
+  if "$VENV_PY" storage/init_hbase.py; then
+    break
+  fi
+  if [[ "$attempt" -eq 3 ]]; then
+    echo "[ERROR] init_hbase.py failed after 3 attempts."
+    exit 1
+  fi
+  echo "HBase still initializing (attempt $attempt/3) — retrying in 5s..."
+  sleep 5
+done
 "$VENV_PY" storage/seed_historical.py
 
 if [[ ! -f "$PROJECT_DIR/data/serving/daily_agg.parquet" ]]; then
@@ -160,6 +155,6 @@ else
 fi
 
 echo ""
-echo "All 5 layers launched! Wait ~15-20s for Spark & Hive warm-up, then run:"
+echo "All 5 layers launched! Wait ~15-20s for Spark warm-up, then run:"
 echo "  .venv/bin/python scripts/health_check.py"
 echo "Dashboard URL: http://localhost:8501 (Fallback Host: http://192.168.56.105:8501)"

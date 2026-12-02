@@ -57,12 +57,10 @@ def check_hbase() -> Tuple[bool, str]:
         client.close()
 
 
-def check_hive() -> Tuple[bool, str]:
-    jdbc_ok = check_tcp(config.HIVE_HOST, config.HIVE_PORT)
-    ui_ok = check_tcp(config.HIVE_HOST, config.HIVE_UI_PORT)
-    if jdbc_ok and ui_ok:
-        return True, f"HiveServer2 JDBC :{config.HIVE_PORT} & Web UI :{config.HIVE_UI_PORT} reachable"
-    return False, f"JDBC={jdbc_ok}, WebUI={ui_ok} (Hive may still be warming up)"
+def check_spark() -> Tuple[bool, str]:
+    if config.LIVE_METRICS_PATH.exists():
+        return True, "Spark Structured Streaming active (live_metrics.json) & Batch SQL ready"
+    return False, "live_metrics.json not yet written (Spark Streaming may still be warming up)"
 
 
 def check_datalake_and_serving() -> Tuple[bool, str]:
@@ -108,7 +106,7 @@ def read_linux_ram() -> str:
 def main() -> int:
     checks: List[Tuple[str, Tuple[bool, str]]] = [
         ("Layer 1: Apache Kafka KRaft", check_kafka()),
-        ("Layer 2: Apache Hive (Tez) ", check_hive()),
+        ("Layer 2: Apache Spark 4.2  ", check_spark()),
         ("Layer 3: Apache HBase      ", check_hbase()),
         ("Layer 3/4: Lake & Serving  ", check_datalake_and_serving()),
         ("Layer 5: Streamlit SOC UI  ", check_streamlit()),
